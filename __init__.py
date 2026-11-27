@@ -102,6 +102,12 @@ except Exception as e:
     print(f"[PainterNodes] Failed to import PainterQwenImage21: {e}")
 
 try:
+    from . import PainterMingImageEdit
+    _register_module(PainterMingImageEdit)
+except Exception as e:
+    print(f"[PainterNodes] Failed to import PainterMingImageEdit: {e}")
+
+try:
     from . import PainterAudioCut
     _register_module(PainterAudioCut)
 except Exception as e:
@@ -219,7 +225,7 @@ except Exception as e:
 
 print(f"\033[92m[PainterNodes] Loaded {len(NODE_CLASS_MAPPINGS)} nodes successfully!\033[0m")
 
-__version__ = "1.4.10"
+__version__ = "1.4.11"
 WEB_DIRECTORY = "./web/js"
 
 __all__ = [

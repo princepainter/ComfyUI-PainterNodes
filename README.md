@@ -12,13 +12,25 @@
 ## ✨更新日志：
 
 
+ 2026-11-27更新
+
+ 新增PainterMingImageEdit节点（显示名 Painter Ming Image Edit）：Ming-Image 图片编辑条件节点，功能形态与 PainterQwenImage21 一致——一个节点直接输出 positive / negative / latent，负向条件由正向条件零化自动生成（连 Ming 特有的 direct_context 一并置零），不需要填负向提示词；参考图自动增长输入（最多 8 张），每张等比缩放到与输出画布同量级的面积、绝不裁剪，竖屏参考图也能出横屏画面；输出尺寸由 width / height 独立精确控制，与参考图比例无关；带透明通道的参考图走双路：视觉塔看白底合成后的图，VAE 路保留 alpha。注意 Ming-Image 的 latent 规格与 Qwen Image 2.1 不同：16 通道 / 8 倍空间下采样（Qwen 2.1 是 64 通道 / 16 倍），所以本节点的 width / height 按 16 的倍数对齐、输出的空白 latent 是画布尺寸的 1/8，vae 引脚必须接 Ming-Image 配套 VAE，两者不能混用。更新后请重启 ComfyUI。
+
+ 2026-11-13更新
+
+ 修复 PainterMiniMaxFL2VA / PainterMiniMaxFL2VA2 / PainterMiniMaxFL2VA3 三个节点影响其他节点的问题（issue #10）：旧版补丁在插件加载时全局挂到官方 MiniMaxH3.extra_conds / PackedLayout 上，即使画布上不用本包任何节点，也会干预官方节点和第三方 H3 节点包的采样；第三方续接包往 keyframes 里放没有 latent 的上下文块时还会报 KeyError: 'latent'。现在：①补丁只作用于这三个节点自己产出的 conditioning（conditioning 里带专属标记，其他节点／其他包的 conditioning 一律原样透传，不做任何改动）；②当前官方 ComfyUI 已修复该覆盖 bug 时（存在 MiniMaxH3._cond_latents 的版本），补丁自动退位、完全不介入，只有装旧版 ComfyUI 的用户才触发修复；③没有 latent 的 keyframe 块安全过滤，不再崩；④已失效的 PackedLayout 位置补丁（空转发死代码）整段移除，官方 PackedLayout.__init__ 不再被包装。三个节点的功能、输入、输出全部不变，已有工作流无需改动。更新后请重启 ComfyUI。
+
+ 2026-9-29更新
+
+ 新增PainterVideoCombine3节点（显示名 Painter Video Combine 3）：在 PainterVideoCombine2 的基础上，于节点第一行的按钮组右边再加一个小眼睛按钮 👁，用来一键切换节点面板上「帧率、格式、文件名前缀、保存工作流信息」这四项的显示与隐藏。默认状态下这四项是隐藏的，节点保持最简洁；点一下眼睛按钮全部展开，再点一下重新收起。展开状态会随工作流保存，手动展开过的工作流下次打开依然是展开的，没动过的仍是默认收起（右键菜单也加了 Show / Hide node options 的同款开关）。其余行为与 PainterVideoCombine2 完全一致：⟳ 同步预览、⏸/▶ 同步暂停／继续播放，后端逻辑与节点2一字未改。原 PainterVideoCombine / PainterVideoCombine2 节点保持不变。注意：新增的是 Python 节点，需要重启 ComfyUI 才会出现。
+
  2026-9-24更新
 
  新增PainterVideoCombine2节点（显示名 Painter Video Combine 2）：在 PainterVideoCombine 的基础上，于节点第一行（images 行）水平居中加了两个小图标按钮——⟳「同步预览」和 ⏸/▶「同步暂停／继续播放」。同步预览＝右键菜单 Sync preview 的同款行为（工作区内所有 Painter 预览视频回到起点重播，动图刷新重播）；同步暂停会让工作区所有预览视频一起暂停，按钮变红并切换成播放图标，再点一次一起继续播。按钮是独立的 DOM 覆盖层，不新增 widget、不改变节点尺寸与排版，节点拉宽拉窄都保持居中，并且在 ComfyUI 的 Nodes 2.0（Vue 节点）渲染模式下同样可用。原 PainterVideoCombine 节点保持不变。
 
  2026-9-22更新
 
- 新增PainterSizeSettings节点（显示名 Painter H3 Size Settings）：把参考生视频工作流里的“尺寸设置”子工作流转成独立节点，省掉一层子工作流。宽高比固定两项 16:9 (Widescreen) / 9:16 (Portrait)，默认 16:9；分辨率共 9 档并随宽高比自动切换：16:9 是 512*288 / 800*448 / 960*544 / 1024*576 / 1280*736 / 1376*768 / 1536*864 / 1600*896 / 1920*1088，默认 1376*768；切到 9:16 时同一档自动翻成竖版（1376*768 → 768*1376，也就是竖版默认），不会重置回第一项。时长默认 5 秒，左右三角每点一次 ±1 秒，也可以直接手动输入 5.1 / 5.3 这类小数；帧数沿用原公式换算，24fps 取整后对齐到 17k+5（5 秒 = 124 帧、5.3 秒 = 141 帧、6 秒 = 158 帧）。输出：宽度 / 高度 / 帧数，其中帧数可直接接 PainterMiniMaxRefToVideo6 的 length。
+ 新增PainterSizeSettings节点（显示名 Painter H3 Size Settings）：把参考生视频工作流里的“尺寸设置”子工作流转成独立节点，省掉一层子工作流。宽高比固定两项 16:9 (Widescreen) / 9:16 (Portrait)，默认 16:9；分辨率共 11 档并随宽高比自动切换：16:9 是 512*288 / 736*416 / 800*448 / 960*544 / 1024*576 / 1280*736 / 1376*768 / 1472*832 / 1536*864 / 1600*896 / 1920*1088，默认 1376*768；切到 9:16 时同一档自动翻成竖版（1376*768 → 768*1376，也就是竖版默认），不会重置回第一项。时长默认 5 秒，左右三角每点一次 ±1 秒，也可以直接手动输入 5.1 / 5.3 这类小数；帧数沿用原公式换算，24fps 取整后对齐到 17k+5（5 秒 = 124 帧、5.3 秒 = 141 帧、6 秒 = 158 帧）。输出：宽度 / 高度 / 帧数，其中帧数可直接接 PainterMiniMaxRefToVideo6 的 length。
 
  2026-9-20更新
 
